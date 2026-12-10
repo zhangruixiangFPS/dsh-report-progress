@@ -1,0 +1,4 @@
+- insert:
+    - id: report-progress
+      name: 'dsh-report-progress'
+      config: {}

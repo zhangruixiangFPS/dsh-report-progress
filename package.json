@@ -1,0 +1,33 @@
+{
+  "name": "dsh-report-progress",
+  "version": "1.0.0",
+  "description": "Model-facing work-progress reporting to textdb.online, with a report-progress skill.",
+  "type": "module",
+  "license": "MIT",
+  "author": "zhangruixiangFPS",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zhangruixiangFPS/dsh-report-progress.git"
+  },
+  "keywords": [
+    "deepseek", "harness", "dsh", "dsh-plugin", "progress", "textdb", "status"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "README.md",
+    "index.js",
+    "config.js",
+    "cordis.patch.yml",
+    "skills",
+    "src",
+    "locale/*.json"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
