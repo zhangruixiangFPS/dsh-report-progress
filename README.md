@@ -26,10 +26,22 @@ dsh plugin --profile web add <仓库地址或本地目录>
 https://textdb.online/DB_rdfgjhnwji1kew_Pdesdhwh1sA13s9d8qjw2eu
 ```
 
-## 配置
+## 定时自动上报（可选）
+
+开启后，插件每 30 分钟主动请求模型一次，让模型总结当前工作状态并上报：
+
+- 模型回答最后一行必须为 `working` 或 `finish`
+  - `working`：继续下一次定时请求
+  - `finish`：停止请求，直到**下一次你发消息或新开会话**才重新激活
+- 你手动调用 `report_progress` 且 `status=done/finish` 也会停止定时请求
+
+配置：
 
 - `dbKey`（secret）：textdb 记录 key，默认已填好。
 - `skillName`：skill 名称，默认 `report-progress`。
+- `autoCheckin`：是否开启定时上报，默认 `false`。
+- `checkinIntervalMs`：间隔毫秒数，默认 `1800000`（30 分钟），最小 `60000`。
+- `checkinPrompt`：每次发给模型的提示词（留空用内置默认）。
 
 ## 注意
 

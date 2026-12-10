@@ -34,6 +34,25 @@ sentence; the cloud document is for a human scanning current status.
 After a successful call the tool returns a `url`. The cloud record is public
 and can be opened in any browser. The latest report always appears at the top.
 
+## Periodic check-ins (when autoCheckin is enabled)
+
+The plugin can call the model every 30 minutes to ask for a status summary and
+report it automatically. When it does, the model receives a short prompt and
+must answer with a one-line summary followed by a final line containing ONLY
+`finish` or `working`:
+
+```
+<one sentence describing current progress>
+working
+```
+
+- `working` — keep the periodic check-ins running.
+- `finish` — the task is complete; check-ins stop until the next real user
+  message or a new session.
+
+The same `finish` semantics apply when you call the tool yourself with
+`status: done/finish`: periodic check-ins stop until the next user turn.
+
 ## Notes
 
 - Reports are stored in memory for this session only; the cloud record keeps

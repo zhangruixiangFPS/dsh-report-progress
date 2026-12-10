@@ -12,12 +12,13 @@ import { fileURLToPath } from 'node:url'
 
 import { loadShipped } from './src/runtime.js'
 import { ProgressStore } from './src/store.js'
+import { ProgressScheduler } from './src/scheduler.js'
 import { readText, writeText } from './src/textdb.js'
 
 export { Config } from './config.js'
 
 export const name = 'report-progress'
-export const inject = ['tools']
+export const inject = ['tools', 'agentDefaultModel', 'timer']
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -58,6 +59,48 @@ export function apply(ctx, config) {
   installSkill(ctx, skillName)
 
   const { defineTool } = loadShipped('@deepseek-ai/dsh-tools')
+
+  // Periodic check-in scheduler. The report callback reuses the same store as
+  // the tool, so scheduled and manual reports land in the same cloud record.
+  const scheduler = new ProgressScheduler(ctx, {
+    logger: ctx.logger,
+    getSelection: () => {
+      // Prefer the live agent's current model; fall back to the process-wide
+      // default from dsh-agent-default-model.
+      try {
+        const agent = ctx.agents?.get?.(ctx.fiber?.entry?.id)
+        const live = agent?.model?.current?.()
+        if (live?.provider && live?.model) return live
+      } catch { /* agents service optional */ }
+      try {
+        const sel = ctx.agentDefaultModel?.currentSelection?.()
+        if (sel?.provider && sel?.model) return sel
+      } catch { /* default model unavailable */ }
+      return {}
+    },
+    report: async note => {
+      store.add(note)
+      const result = await store.flush()
+      return result.ok
+    },
+  })
+  scheduler.configure({
+    enabled: readField(config, 'autoCheckin', false),
+    intervalMs: Number(readField(config, 'checkinIntervalMs', 1800000)),
+    prompt: readField(config, 'checkinPrompt', ''),
+  })
+  if (scheduler.enabled) scheduler.start()
+
+  // A new real user message or a new session re-arms check-ins.
+  try { ctx.on('session/created', () => scheduler.reactivate()) } catch { /* optional */ }
+  try {
+    ctx.on('session/event', (_session, event) => {
+      if (event?.type === 'user/message' && event?.data?.source?.kind === 'user') {
+        scheduler.reactivate()
+      }
+    })
+  } catch { /* optional */ }
+  try { ctx.on('agent/inbox/inserted', () => scheduler.reactivate()) } catch { /* optional */ }
 
   const OUTPUT = {
     schema: {
@@ -106,6 +149,8 @@ export function apply(ctx, config) {
     async execute(args) {
       store.add(args)
       if (typeof args.summary === 'string' && args.summary.trim()) store.setSummary(args.summary)
+      // An explicit finish report also stops periodic check-ins until the next turn.
+      if (args.status === 'done' || args.status === 'finish') scheduler.stop()
       const result = await store.flush()
       if (!result.ok) return { ok: false, error: result.error }
       return {
@@ -142,6 +187,7 @@ export function apply(ctx, config) {
   } catch { /* webServer optional */ }
 
   ctx.effect(() => () => {
+    scheduler.dispose()
     disposeTool()
     if (disposeRoute) disposeRoute()
   })
