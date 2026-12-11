@@ -18,7 +18,7 @@ import { readText, writeText } from './src/textdb.js'
 export { Config } from './config.js'
 
 export const name = 'report-progress'
-export const inject = ['tools', 'agentDefaultModel', 'timer']
+export const inject = ['tools', 'agentDefaultModel', 'timer', 'webServer']
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -163,28 +163,17 @@ export function apply(ctx, config) {
   }))
 
   // HTTP read-only status endpoint for the Web UI / external viewers.
-  const read = field => {
-    const v = config?.[field]
-    if (v && typeof v === 'object' && typeof v.get === 'function') return v.get()
-    return v
-  }
-  let disposeRoute
-  try {
-    const webServer = ctx.get('webServer')
-    if (webServer) {
-      disposeRoute = webServer.register({
-        kind: 'exact',
-        path: '/api/report-progress/status',
-        async resource() {
-          const status = await store.status()
-          return new Response(JSON.stringify(status), {
-            status: 200,
-            headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
-          })
-        },
+  const disposeRoute = ctx.webServer.register({
+    kind: 'exact',
+    path: '/api/report-progress/status',
+    async resource() {
+      const status = await store.status()
+      return new Response(JSON.stringify(status), {
+        status: 200,
+        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
       })
-    }
-  } catch { /* webServer optional */ }
+    },
+  })
 
   ctx.effect(() => () => {
     scheduler.dispose()

@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
         title: '进度上报',
         subtitle: '模型的实时工作进度会写入云端文本记录，任意浏览器可查看。',
         token: '访问 Token（记录 Key）',
-        tokenSet: '已配置。留空表示保持不变；输入新值将替换它。',
+        tokenSet: '当前 Token 已在上方明文显示。留空表示保持不变；输入新值将替换它。',
         tokenNone: '尚未配置。',
         tokenPlaceholder: 'DB_...',
         view: '访问查看',
@@ -38,7 +38,7 @@ window.__ModuleLoader__.load({
         title: 'Progress Reporting',
         subtitle: 'Live work progress is written to a cloud text record, viewable from any browser.',
         token: 'Access token (record key)',
-        tokenSet: 'Configured. Leave blank to keep it; type a new value to replace it.',
+        tokenSet: 'The current token is shown above in plain text. Leave blank to keep it; type a new value to replace it.',
         tokenNone: 'Not configured yet.',
         tokenPlaceholder: 'DB_...',
         view: 'View report',
@@ -189,9 +189,11 @@ window.__ModuleLoader__.load({
 
         h(Row, { title: t.token, description: configured ? t.tokenSet : t.tokenNone },
           h('input', {
-            type: 'password', value: token, onChange: e => setToken(e.target.value),
-            onFocus: focus, onBlur: blur, placeholder: t.tokenPlaceholder,
+            type: 'text', value: token,
+            onChange: e => setToken(e.target.value),
+            onFocus: focus, onBlur: blur, placeholder: status?.dbKey ?? t.tokenPlaceholder,
             style: inputStyle, autoComplete: 'off', spellCheck: false,
+            name: 'oi_report_token_field',
           })),
 
         h(Row, { title: t.view, description: t.viewHint },
@@ -234,6 +236,15 @@ window.__ModuleLoader__.load({
             fontSize: 12, lineHeight: '20px', color: T.secondary,
           },
         },
+          status.dbKey ? h('div', { style: { marginBottom: 4 } },
+            h('span', { style: { color: T.tertiary, marginRight: 6 } }, t.token + ':'),
+            h('code', {
+              style: {
+                color: T.primary, background: 'transparent', fontFamily: 'ui-monospace, monospace',
+                userSelect: 'all', wordBreak: 'break-all',
+              },
+            }, status.dbKey),
+          ) : null,
           h('div', `${t.lastReport}: ${status.lastWrittenAt ?? '—'}`),
           h('div', `${t.reports}: ${status.reports ?? 0}`),
         ) : null,
